@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Network GNN Model</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Graph Representation for Social Network</h1>
+            <p>Advanced Topics in Machine Learning - Experiment 9</p>
+        </header>
+        
+        <main>
+            <section class="card">
+                <h2>1. Nodes and Edges</h2>
+                <div class="split">
+                    <div>
+                        <h3>Nodes (Users)</h3>
+                        <ul id="nodes-list"></ul>
+                    </div>
+                    <div>
+                        <h3>Edges (Relationships)</h3>
+                        <ul id="edges-list"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>2. Features</h2>
+                <div class="split">
+                    <div>
+                        <h3>Node Features</h3>
+                        <pre id="node-features"></pre>
+                    </div>
+                    <div>
+                        <h3>Edge Features</h3>
+                        <pre id="edge-features"></pre>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>3. Graph Matrices</h2>
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="showMatrix('adjacency')">Adjacency</button>
+                    <button class="tab-btn" onclick="showMatrix('incidence')">Incidence</button>
+                    <button class="tab-btn" onclick="showMatrix('degree')">Degree</button>
+                    <button class="tab-btn" onclick="showMatrix('laplacian')">Laplacian</button>
+                </div>
+                <div class="matrix-container" id="matrix-display"></div>
+            </section>
+
+            <section class="card highlight">
+                <h2>4. Node Embedding Result (GCN)</h2>
+                <div class="embedding-result">
+                    <p>Target Node: <strong id="target-node"></strong></p>
+                    <p>Computed Embedding (4D Vector):</p>
+                    <div class="embedding-vector" id="target-embedding"></div>
+                </div>
+                <p class="small-text">Embedding computed via message passing (normalized adjacency matrix representation mathematically identical to a Graph Convolutional Network single layer formulation H = A_norm * X * W).</p>
+            </section>
+        </main>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
