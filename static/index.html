@@ -3,68 +3,152 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Social Network GNN Model</title>
+    <title>Graph Representation for Social Network | Experiment 9</title>
+    <meta name="description" content="Interactive GNN Social Network Graph Representation Tool - ATML Lab Experiment 9">
     <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="container">
-        <header>
+    <div class="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-glow"></div>
             <h1>Graph Representation for Social Network</h1>
-            <p>Advanced Topics in Machine Learning - Experiment 9</p>
+            <p class="subtitle">Advanced Topics in Machine Learning &mdash; Experiment 9</p>
+            <p class="institution">SVKM's NMIMS &bull; Mukesh Patel School of Technology Management &amp; Engineering</p>
         </header>
-        
-        <main>
-            <section class="card">
-                <h2>1. Nodes and Edges</h2>
-                <div class="split">
-                    <div>
-                        <h3>Nodes (Users)</h3>
-                        <ul id="nodes-list"></ul>
-                    </div>
-                    <div>
-                        <h3>Edges (Relationships)</h3>
-                        <ul id="edges-list"></ul>
+
+        <div class="container">
+            <!-- Input Section -->
+            <section class="card input-card" id="input-section">
+                <h2><span class="icon">&#9998;</span> Build Your Social Network</h2>
+                <p class="card-desc">Add people (nodes) and their connections (edges) to create a social network graph.</p>
+
+                <!-- Add Node -->
+                <div class="input-group">
+                    <h3>Add a Node (Person)</h3>
+                    <div class="input-row">
+                        <input type="text" id="node-name" placeholder="Name (e.g. Alice)" />
+                        <input type="number" id="node-age" placeholder="Age" min="1" max="120" />
+                        <select id="node-active">
+                            <option value="1">Active</option>
+                            <option value="0">Inactive</option>
+                        </select>
+                        <button class="btn btn-primary" id="btn-add-node" onclick="addNode()">+ Add Node</button>
                     </div>
                 </div>
+
+                <!-- Current Nodes -->
+                <div class="chips-container" id="nodes-chips"></div>
+
+                <!-- Add Edge -->
+                <div class="input-group">
+                    <h3>Add an Edge (Connection)</h3>
+                    <div class="input-row">
+                        <select id="edge-source"><option value="">From...</option></select>
+                        <select id="edge-target"><option value="">To...</option></select>
+                        <input type="number" id="edge-weight" placeholder="Weight (0-1)" min="0" max="1" step="0.1" value="0.5" />
+                        <button class="btn btn-primary" id="btn-add-edge" onclick="addEdge()">+ Add Edge</button>
+                    </div>
+                </div>
+
+                <!-- Current Edges -->
+                <div class="chips-container" id="edges-chips"></div>
+
+                <!-- Target Node & Compute -->
+                <div class="input-group">
+                    <h3>Select Target Node for Embedding</h3>
+                    <div class="input-row">
+                        <select id="target-node-select"><option value="">Select node...</option></select>
+                        <input type="number" id="embedding-dim" placeholder="Embedding Dim" min="2" max="16" value="4" />
+                        <button class="btn btn-accent" id="btn-compute" onclick="computeGraph()">&#9654; Compute Graph</button>
+                        <button class="btn btn-secondary" id="btn-load-demo" onclick="loadDemo()">Load Demo</button>
+                    </div>
+                </div>
+
+                <div id="error-msg" class="error-msg" style="display:none;"></div>
             </section>
 
-            <section class="card">
-                <h2>2. Features</h2>
-                <div class="split">
-                    <div>
-                        <h3>Node Features</h3>
-                        <pre id="node-features"></pre>
-                    </div>
-                    <div>
-                        <h3>Edge Features</h3>
-                        <pre id="edge-features"></pre>
-                    </div>
-                </div>
-            </section>
+            <!-- Results (hidden until computed) -->
+            <div id="results" style="display:none;">
 
-            <section class="card">
-                <h2>3. Graph Matrices</h2>
-                <div class="tabs">
-                    <button class="tab-btn active" onclick="showMatrix('adjacency')">Adjacency</button>
-                    <button class="tab-btn" onclick="showMatrix('incidence')">Incidence</button>
-                    <button class="tab-btn" onclick="showMatrix('degree')">Degree</button>
-                    <button class="tab-btn" onclick="showMatrix('laplacian')">Laplacian</button>
-                </div>
-                <div class="matrix-container" id="matrix-display"></div>
-            </section>
+                <!-- Task 1: Nodes & Edges -->
+                <section class="card">
+                    <h2><span class="step">1</span> Nodes &amp; Edges</h2>
+                    <div class="split">
+                        <div>
+                            <h3>Nodes (Users)</h3>
+                            <ul id="result-nodes" class="result-list"></ul>
+                        </div>
+                        <div>
+                            <h3>Edges (Friendships)</h3>
+                            <ul id="result-edges" class="result-list"></ul>
+                        </div>
+                    </div>
+                </section>
 
-            <section class="card highlight">
-                <h2>4. Node Embedding Result (GCN)</h2>
-                <div class="embedding-result">
-                    <p>Target Node: <strong id="target-node"></strong></p>
-                    <p>Computed Embedding (4D Vector):</p>
-                    <div class="embedding-vector" id="target-embedding"></div>
-                </div>
-                <p class="small-text">Embedding computed via message passing (normalized adjacency matrix representation mathematically identical to a Graph Convolutional Network single layer formulation H = A_norm * X * W).</p>
-            </section>
-        </main>
+                <!-- Task 2: Features -->
+                <section class="card">
+                    <h2><span class="step">2</span> Node &amp; Edge Features</h2>
+                    <div class="split">
+                        <div>
+                            <h3>Node Features</h3>
+                            <div class="table-wrap">
+                                <table id="node-features-table">
+                                    <thead><tr><th>Node</th><th>Age</th><th>Active</th></tr></thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div>
+                            <h3>Edge Features</h3>
+                            <div class="table-wrap">
+                                <table id="edge-features-table">
+                                    <thead><tr><th>Edge</th><th>Weight</th></tr></thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Task 3: Matrices -->
+                <section class="card">
+                    <h2><span class="step">3</span> Graph Matrices</h2>
+                    <div class="matrix-header-row" id="matrix-node-labels"></div>
+                    <div class="tabs" id="matrix-tabs">
+                        <button class="tab-btn active" data-matrix="adjacency" onclick="showMatrix('adjacency')">Adjacency (A)</button>
+                        <button class="tab-btn" data-matrix="incidence" onclick="showMatrix('incidence')">Incidence</button>
+                        <button class="tab-btn" data-matrix="degree" onclick="showMatrix('degree')">Degree (D)</button>
+                        <button class="tab-btn" data-matrix="laplacian" onclick="showMatrix('laplacian')">Laplacian (L=D-A)</button>
+                    </div>
+                    <div class="matrix-box" id="matrix-display"></div>
+                </section>
+
+                <!-- Task 4: Embedding -->
+                <section class="card card-highlight">
+                    <h2><span class="step">4</span> GCN Node Embedding</h2>
+                    <div class="comp-graph-info" id="comp-graph-info"></div>
+                    <div class="embedding-section">
+                        <h3>All Node Embeddings</h3>
+                        <div class="table-wrap">
+                            <table id="embeddings-table">
+                                <thead><tr id="emb-header"></tr></thead>
+                                <tbody id="emb-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="target-highlight" id="target-highlight"></div>
+                    <p class="formula">H = ReLU( D&#770;<sup>-&frac12;</sup> &Acirc;&#770; D&#770;<sup>-&frac12;</sup> &middot; X &middot; W )</p>
+                </section>
+            </div>
+        </div>
+
+        <footer>
+            <p>Experiment 9 &mdash; Graph Neural Networks &bull; ATML Lab</p>
+        </footer>
     </div>
+
     <script src="script.js"></script>
 </body>
 </html>
