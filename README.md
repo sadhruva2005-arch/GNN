@@ -1,33 +1,76 @@
-# Graph Representation for Social Network — GNN Lab (Experiment 9)
+# ATML Lab 9 - Graph Representation for Social Network
 
-**Course:** Advanced Topics in Machine Learning  
-**Institution:** SVKM's NMIMS — Mukesh Patel School of Technology Management & Engineering
+This repository contains a complete implementation of **Experiment 9** for the NMIMS Advanced Topics in Machine Learning lab.
 
-## Overview
+The project includes:
 
-Interactive web application for **Experiment 9: Graph Representation for Social Network**.
+- an interactive frontend for building and exploring a social network
+- automatic computation of the **incidence, adjacency, degree, and Laplacian matrices**
+- node and edge feature analysis
+- a **GCN-style node embedding** workflow implemented with **NetworkX + PyTorch**
+- a ready-to-submit lab report in [LAB_REPORT.md](LAB_REPORT.md)
 
-Build a social network graph, compute all graph matrices (Adjacency, Incidence, Degree, Laplacian), and generate GCN-based node embeddings — all through a modern, dark-themed UI.
+## Social network problem
 
-## Features
+The default example models a **student study-circle network** where:
 
-- **Interactive Graph Builder** — Add/remove nodes (with age & status features) and edges (with weights)
-- **Matrix Computation** — Incidence, Adjacency, Degree, and Laplacian matrices with tabbed display
-- **GCN Node Embedding** — Single-layer Graph Convolutional Network embedding via normalized adjacency
-- **Demo Data** — One-click demo with 5-user social network
-- **Responsive UI** — Works on desktop and mobile
+- **nodes** are students
+- **edges** represent collaboration or communication links
+- **edge weights** represent interaction strength
 
-## Setup & Run
+The user can also edit the network directly in the frontend.
+
+## Tech stack
+
+- **Backend:** FastAPI
+- **Graph processing:** NetworkX
+- **Numerical computation:** NumPy
+- **Node embeddings:** PyTorch
+- **Frontend:** Vanilla HTML, CSS, JavaScript
+
+## Run locally
 
 ```bash
 pip3 install -r requirements.txt
 python3 app.py
 ```
 
-Then open **http://localhost:8000** in your browser.
+Then open:
 
-## Tech Stack
+```text
+http://localhost:8000
+```
 
-- **Backend:** FastAPI + NetworkX + NumPy
-- **Frontend:** Vanilla HTML/CSS/JS
-- **Serving:** Uvicorn
+## What the app covers
+
+### Task 1
+
+- identify nodes and edges
+- illustrate the social graph visually
+
+### Task 2
+
+- recognize node features
+- recognize edge features
+
+### Task 3
+
+- compute the incidence matrix
+- compute the adjacency matrix
+- compute the degree matrix
+- compute the Laplacian matrix
+
+### Task 4
+
+- construct the one-hop computational graph for a target node
+- perform message passing using a normalized adjacency formulation
+- obtain a node embedding from a two-layer GCN-style projection
+
+## Files
+
+- [app.py](app.py) - FastAPI application and routes
+- [graph_engine.py](graph_engine.py) - graph construction, matrix computation, and embedding logic
+- [static/index.html](static/index.html) - frontend layout
+- [static/styles.css](static/styles.css) - frontend styling
+- [static/script.js](static/script.js) - frontend interactivity and rendering
+- [LAB_REPORT.md](LAB_REPORT.md) - completed lab writeup

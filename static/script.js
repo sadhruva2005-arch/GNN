@@ -1,279 +1,484 @@
-// ---- State ----
 let nodes = [];
 let edges = [];
 let resultData = null;
+let scenarioTitle = "Custom Social Network";
+let scenarioDescription = "User-defined social network for Experiment 9 graph analysis.";
 
-// ---- Demo Data ----
+const demoGraph = {
+    scenario_title: "Student Study Circle Network",
+    scenario_description:
+        "A small NMIMS study-circle social network where nodes are students and edge weights represent collaboration strength.",
+    nodes: [
+        { name: "Aarav", age: 21, active: 1 },
+        { name: "Diya", age: 20, active: 1 },
+        { name: "Kabir", age: 22, active: 1 },
+        { name: "Meera", age: 21, active: 0 },
+        { name: "Neha", age: 20, active: 1 },
+        { name: "Rohan", age: 23, active: 0 },
+    ],
+    edges: [
+        { source: "Aarav", target: "Diya", weight: 0.92 },
+        { source: "Aarav", target: "Kabir", weight: 0.85 },
+        { source: "Diya", target: "Meera", weight: 0.64 },
+        { source: "Kabir", target: "Meera", weight: 0.73 },
+        { source: "Kabir", target: "Neha", weight: 0.88 },
+        { source: "Meera", target: "Rohan", weight: 0.58 },
+        { source: "Neha", target: "Rohan", weight: 0.76 },
+        { source: "Diya", target: "Neha", weight: 0.67 },
+    ],
+    target_node: "Kabir",
+    embedding_dim: 4,
+};
+
+function showError(message) {
+    const banner = document.getElementById("error-msg");
+    banner.textContent = message;
+    banner.hidden = false;
+}
+
+function hideError() {
+    const banner = document.getElementById("error-msg");
+    banner.hidden = true;
+    banner.textContent = "";
+}
+
 function loadDemo() {
-    nodes = [
-        { name: "Alice", age: 25, active: 1 },
-        { name: "Bob", age: 30, active: 0 },
-        { name: "Charlie", age: 22, active: 1 },
-        { name: "David", age: 28, active: 1 },
-        { name: "Eve", age: 24, active: 0 }
-    ];
-    edges = [
-        { source: "Alice", target: "Bob", weight: 0.8 },
-        { source: "Alice", target: "Charlie", weight: 0.5 },
-        { source: "Bob", target: "David", weight: 0.9 },
-        { source: "Charlie", target: "Eve", weight: 0.2 },
-        { source: "David", target: "Eve", weight: 0.7 }
-    ];
-    renderChips();
+    nodes = demoGraph.nodes.map((node) => ({ ...node }));
+    edges = demoGraph.edges.map((edge) => ({ ...edge }));
+    scenarioTitle = demoGraph.scenario_title;
+    scenarioDescription = demoGraph.scenario_description;
+    renderTokens();
     updateSelects();
-    document.getElementById('target-node-select').value = "Alice";
+    document.getElementById("target-node-select").value = demoGraph.target_node;
+    document.getElementById("embedding-dim").value = demoGraph.embedding_dim;
     hideError();
 }
 
-// ---- Add Node ----
 function addNode() {
-    const name = document.getElementById('node-name').value.trim();
-    const age = parseInt(document.getElementById('node-age').value) || 25;
-    const active = parseInt(document.getElementById('node-active').value);
+    const name = document.getElementById("node-name").value.trim();
+    const age = parseInt(document.getElementById("node-age").value || "21", 10);
+    const active = parseInt(document.getElementById("node-active").value, 10);
 
-    if (!name) { showError("Please enter a node name."); return; }
-    if (nodes.find(n => n.name.toLowerCase() === name.toLowerCase())) { showError("Node already exists."); return; }
+    if (!name) {
+        showError("Please enter a node name.");
+        return;
+    }
+    if (nodes.some((node) => node.name.toLowerCase() === name.toLowerCase())) {
+        showError("Node names must be unique.");
+        return;
+    }
 
     nodes.push({ name, age, active });
-    document.getElementById('node-name').value = '';
-    document.getElementById('node-age').value = '';
-    renderChips();
+    scenarioTitle = "Custom Social Network";
+    scenarioDescription = "User-defined social network for Experiment 9 graph analysis.";
+    document.getElementById("node-name").value = "";
+    document.getElementById("node-age").value = "";
+    renderTokens();
     updateSelects();
     hideError();
 }
 
-// ---- Add Edge ----
 function addEdge() {
-    const source = document.getElementById('edge-source').value;
-    const target = document.getElementById('edge-target').value;
-    const weight = parseFloat(document.getElementById('edge-weight').value) || 0.5;
+    const source = document.getElementById("edge-source").value;
+    const target = document.getElementById("edge-target").value;
+    const weight = Math.max(
+        0.05,
+        Math.min(1, parseFloat(document.getElementById("edge-weight").value || "0.75"))
+    );
 
-    if (!source || !target) { showError("Select both source and target nodes."); return; }
-    if (source === target) { showError("Source and target must be different."); return; }
-    if (edges.find(e => (e.source === source && e.target === target) || (e.source === target && e.target === source))) {
-        showError("This edge already exists."); return;
+    if (!source || !target) {
+        showError("Please select both source and target nodes.");
+        return;
+    }
+    if (source === target) {
+        showError("Self-loops are not allowed for this lab task.");
+        return;
+    }
+    if (
+        edges.some(
+            (edge) =>
+                (edge.source === source && edge.target === target) ||
+                (edge.source === target && edge.target === source)
+        )
+    ) {
+        showError("That edge already exists.");
+        return;
     }
 
-    edges.push({ source, target, weight: Math.max(0, Math.min(1, weight)) });
-    renderChips();
+    edges.push({ source, target, weight: Number(weight.toFixed(2)) });
+    scenarioTitle = "Custom Social Network";
+    scenarioDescription = "User-defined social network for Experiment 9 graph analysis.";
+    renderTokens();
     hideError();
 }
 
-// ---- Remove ----
 function removeNode(name) {
-    nodes = nodes.filter(n => n.name !== name);
-    edges = edges.filter(e => e.source !== name && e.target !== name);
-    renderChips();
+    nodes = nodes.filter((node) => node.name !== name);
+    edges = edges.filter((edge) => edge.source !== name && edge.target !== name);
+    scenarioTitle = "Custom Social Network";
+    scenarioDescription = "User-defined social network for Experiment 9 graph analysis.";
+    renderTokens();
     updateSelects();
+    hideError();
 }
 
-function removeEdge(idx) {
-    edges.splice(idx, 1);
-    renderChips();
+function removeEdge(index) {
+    edges.splice(index, 1);
+    scenarioTitle = "Custom Social Network";
+    scenarioDescription = "User-defined social network for Experiment 9 graph analysis.";
+    renderTokens();
+    hideError();
 }
 
-// ---- Render Chips ----
-function renderChips() {
-    const nc = document.getElementById('nodes-chips');
-    nc.innerHTML = '';
-    nodes.forEach(n => {
-        const chip = document.createElement('span');
-        chip.className = 'chip';
-        chip.innerHTML = `${n.name} <span class="chip-detail">(${n.age}, ${n.active ? 'Active' : 'Inactive'})</span> <span class="chip-remove" onclick="removeNode('${n.name}')">&times;</span>`;
-        nc.appendChild(chip);
+function renderTokens() {
+    const nodeWrap = document.getElementById("nodes-chips");
+    nodeWrap.innerHTML = "";
+    nodes.forEach((node) => {
+        const token = document.createElement("span");
+        token.className = "token";
+        token.innerHTML =
+            `<span class="token-name">${node.name}</span>` +
+            `<span class="token-meta">Age ${node.age}, ${node.active ? "Active" : "Inactive"}</span>` +
+            `<button class="token-remove" onclick="removeNode('${node.name}')">x</button>`;
+        nodeWrap.appendChild(token);
     });
 
-    const ec = document.getElementById('edges-chips');
-    ec.innerHTML = '';
-    edges.forEach((e, i) => {
-        const chip = document.createElement('span');
-        chip.className = 'chip';
-        chip.innerHTML = `${e.source} &harr; ${e.target} <span class="chip-detail">(${e.weight})</span> <span class="chip-remove" onclick="removeEdge(${i})">&times;</span>`;
-        ec.appendChild(chip);
+    const edgeWrap = document.getElementById("edges-chips");
+    edgeWrap.innerHTML = "";
+    edges.forEach((edge, index) => {
+        const token = document.createElement("span");
+        token.className = "token token-edge";
+        token.innerHTML =
+            `<span class="token-name">${edge.source} - ${edge.target}</span>` +
+            `<span class="token-meta">w=${edge.weight}</span>` +
+            `<button class="token-remove" onclick="removeEdge(${index})">x</button>`;
+        edgeWrap.appendChild(token);
     });
 }
 
-// ---- Update Selects ----
 function updateSelects() {
-    const names = nodes.map(n => n.name);
-    ['edge-source', 'edge-target', 'target-node-select'].forEach(id => {
-        const sel = document.getElementById(id);
-        const prev = sel.value;
-        const placeholder = sel.options[0].text;
-        sel.innerHTML = `<option value="">${placeholder}</option>`;
-        names.forEach(name => {
-            const opt = document.createElement('option');
-            opt.value = name;
-            opt.textContent = name;
-            sel.appendChild(opt);
+    const ids = ["edge-source", "edge-target", "target-node-select"];
+    const names = nodes.map((node) => node.name);
+
+    ids.forEach((id) => {
+        const select = document.getElementById(id);
+        const placeholder = select.options[0] ? select.options[0].textContent : "Select";
+        const previous = select.value;
+        select.innerHTML = `<option value="">${placeholder}</option>`;
+        names.forEach((name) => {
+            const option = document.createElement("option");
+            option.value = name;
+            option.textContent = name;
+            select.appendChild(option);
         });
-        if (names.includes(prev)) sel.value = prev;
+        if (names.includes(previous)) {
+            select.value = previous;
+        }
     });
 }
 
-// ---- Error ----
-function showError(msg) {
-    const el = document.getElementById('error-msg');
-    el.textContent = msg;
-    el.style.display = 'block';
-}
-function hideError() {
-    document.getElementById('error-msg').style.display = 'none';
-}
-
-// ---- Compute ----
 async function computeGraph() {
     hideError();
-    if (nodes.length < 2) { showError("Add at least 2 nodes."); return; }
-    if (edges.length < 1) { showError("Add at least 1 edge."); return; }
 
-    const targetNode = document.getElementById('target-node-select').value || nodes[0].name;
-    const embDim = parseInt(document.getElementById('embedding-dim').value) || 4;
+    if (nodes.length < 2) {
+        showError("Please add at least two nodes.");
+        return;
+    }
+    if (edges.length < 1) {
+        showError("Please add at least one edge.");
+        return;
+    }
 
-    const btn = document.getElementById('btn-compute');
-    btn.textContent = "Computing...";
-    btn.disabled = true;
+    const computeButton = document.getElementById("btn-compute");
+    computeButton.disabled = true;
+    computeButton.textContent = "Computing...";
 
     try {
-        const resp = await fetch('/api/compute', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+        const response = await fetch("/api/compute", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                nodes: nodes,
-                edges: edges,
-                target_node: targetNode,
-                embedding_dim: embDim,
-            })
+                nodes,
+                edges,
+                target_node: document.getElementById("target-node-select").value || nodes[0].name,
+                embedding_dim: parseInt(document.getElementById("embedding-dim").value || "4", 10),
+                scenario_title: scenarioTitle,
+                scenario_description: scenarioDescription,
+            }),
         });
 
-        if (!resp.ok) {
-            const err = await resp.text();
-            throw new Error(err);
+        const payload = await response.json();
+        if (!response.ok) {
+            throw new Error(payload.detail || "Unable to compute graph outputs.");
         }
 
-        resultData = await resp.json();
-        renderResults();
-        document.getElementById('results').style.display = 'block';
-        document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } catch (e) {
-        showError("Computation failed: " + e.message);
+        resultData = payload;
+        renderSummary();
+        renderLists();
+        renderFeatureTables();
+        renderGraphVisual("graph-svg", resultData.graph_layout, resultData.edges, resultData.target_node, false);
+        renderGraphVisual(
+            "comp-svg",
+            resultData.computational_graph.layout,
+            resultData.computational_graph.ego_edges,
+            resultData.target_node,
+            true
+        );
+        showMatrix("adjacency");
+        renderComputationalGraph();
+    } catch (error) {
+        showError(error.message);
     } finally {
-        btn.textContent = "\u25B6 Compute Graph";
-        btn.disabled = false;
+        computeButton.disabled = false;
+        computeButton.textContent = "Compute lab output";
     }
 }
 
-// ---- Render Results ----
-function renderResults() {
-    // Task 1: Nodes & Edges
-    const nl = document.getElementById('result-nodes');
-    nl.innerHTML = '';
-    resultData.nodes.forEach(n => {
-        const li = document.createElement('li');
-        li.textContent = n;
-        nl.appendChild(li);
-    });
+function renderSummary() {
+    const scenario = resultData.scenario;
+    const summary = resultData.summary;
 
-    const el = document.getElementById('result-edges');
-    el.innerHTML = '';
-    resultData.edges.forEach(e => {
-        const li = document.createElement('li');
-        li.textContent = `${e[0]} \u2194 ${e[1]}`;
-        el.appendChild(li);
-    });
-
-    // Task 2: Features
-    const nfTbody = document.querySelector('#node-features-table tbody');
-    nfTbody.innerHTML = '';
-    for (const [name, feats] of Object.entries(resultData.node_features)) {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td>${name}</td><td>${feats.age}</td><td>${feats.active ? 'Yes' : 'No'}</td>`;
-        nfTbody.appendChild(tr);
-    }
-
-    const efTbody = document.querySelector('#edge-features-table tbody');
-    efTbody.innerHTML = '';
-    resultData.edge_features.forEach(ef => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td>${ef.edge[0]} \u2194 ${ef.edge[1]}</td><td>${ef.weight}</td>`;
-        efTbody.appendChild(tr);
-    });
-
-    // Task 3: Matrices
-    showMatrix('adjacency');
-
-    // Task 4: Embedding
-    const cg = resultData.computational_graph;
-    document.getElementById('comp-graph-info').innerHTML =
-        `<strong>Target Node:</strong> ${cg.target}<br>` +
-        `<strong>Neighbors:</strong> ${cg.neighbors.join(', ')}<br>` +
-        `<strong>Aggregated Features (after message passing):</strong> [${cg.aggregated_features.map(v => v.toFixed(4)).join(', ')}]<br>` +
-        `<strong>Process:</strong> ${cg.description}`;
-
-    // All embeddings table
-    const embHeader = document.getElementById('emb-header');
-    const embBody = document.getElementById('emb-body');
-    const dim = resultData.target_embedding.length;
-    embHeader.innerHTML = '<th>Node</th>' + Array.from({ length: dim }, (_, i) => `<th>d${i + 1}</th>`).join('');
-    embBody.innerHTML = '';
-    for (const [name, emb] of Object.entries(resultData.all_embeddings)) {
-        const tr = document.createElement('tr');
-        const isTarget = name === resultData.target_node;
-        tr.style.background = isTarget ? 'rgba(139,92,246,0.1)' : '';
-        tr.innerHTML = `<td style="font-weight:${isTarget ? '700' : '400'};color:${isTarget ? '#c084fc' : 'inherit'}">${name}${isTarget ? ' \u2190' : ''}</td>` +
-            emb.map(v => `<td>${v.toFixed(4)}</td>`).join('');
-        embBody.appendChild(tr);
-    }
-
-    // Target highlight
-    document.getElementById('target-highlight').innerHTML =
-        `<div class="target-label">Target: <strong>${resultData.target_node}</strong> embedding</div>` +
-        `<div class="target-values">[ ${resultData.target_embedding.map(v => v.toFixed(4)).join(' , ')} ]</div>`;
+    document.getElementById("scenario-title").textContent = scenario.title;
+    document.getElementById("scenario-description").textContent = scenario.description;
+    document.getElementById("summary-node-count").textContent = summary.node_count;
+    document.getElementById("summary-edge-count").textContent = summary.edge_count;
+    document.getElementById("summary-density").textContent = summary.density.toFixed(4);
+    document.getElementById("summary-degree").textContent = summary.average_degree.toFixed(4);
+    document.getElementById("summary-components").textContent = summary.connected_components;
 }
 
-// ---- Show Matrix ----
+function renderLists() {
+    const nodeList = document.getElementById("result-nodes");
+    nodeList.innerHTML = "";
+    resultData.nodes.forEach((node) => {
+        const item = document.createElement("li");
+        item.textContent = node;
+        nodeList.appendChild(item);
+    });
+
+    const edgeList = document.getElementById("result-edges");
+    edgeList.innerHTML = "";
+    resultData.edges.forEach((edge) => {
+        const item = document.createElement("li");
+        item.textContent = `${edge.source} - ${edge.target} (weight ${edge.weight})`;
+        edgeList.appendChild(item);
+    });
+}
+
+function renderFeatureTables() {
+    const nodeBody = document.querySelector("#node-features-table tbody");
+    nodeBody.innerHTML = "";
+    resultData.node_features.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+            `<td>${row.name}</td>` +
+            `<td>${row.age}</td>` +
+            `<td>${row.active}</td>` +
+            `<td>${row.weighted_degree}</td>` +
+            `<td>${row.clustering}</td>`;
+        nodeBody.appendChild(tr);
+    });
+
+    const edgeBody = document.querySelector("#edge-features-table tbody");
+    edgeBody.innerHTML = "";
+    resultData.edge_features.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+            `<td>${row.edge}</td>` +
+            `<td>${row.weight}</td>` +
+            `<td>${row.common_neighbors}</td>`;
+        edgeBody.appendChild(tr);
+    });
+}
+
+function renderGraphVisual(svgId, layout, edgeRows, targetNode, egoOnly) {
+    const svg = document.getElementById(svgId);
+    svg.innerHTML = "";
+
+    const width = 960;
+    const height = 560;
+
+    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+    const filter = document.createElementNS("http://www.w3.org/2000/svg", "filter");
+    filter.setAttribute("id", `${svgId}-shadow`);
+    filter.innerHTML =
+        '<feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#071018" flood-opacity="0.35"></feDropShadow>';
+    defs.appendChild(filter);
+    svg.appendChild(defs);
+
+    edgeRows.forEach((edge) => {
+        const source = layout[edge.source];
+        const target = layout[edge.target];
+        if (!source || !target) {
+            return;
+        }
+
+        const x1 = source.x * width;
+        const y1 = source.y * height;
+        const x2 = target.x * width;
+        const y2 = target.y * height;
+
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", x1);
+        line.setAttribute("y1", y1);
+        line.setAttribute("x2", x2);
+        line.setAttribute("y2", y2);
+        line.setAttribute("stroke", egoOnly ? "#d97706" : "#4fd1c5");
+        line.setAttribute("stroke-width", 2 + edge.weight * 4);
+        line.setAttribute("stroke-linecap", "round");
+        line.setAttribute("opacity", "0.82");
+        svg.appendChild(line);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", (x1 + x2) / 2);
+        label.setAttribute("y", (y1 + y2) / 2 - 8);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("class", "svg-edge-label");
+        label.textContent = edge.weight.toFixed(2);
+        svg.appendChild(label);
+    });
+
+    Object.entries(layout).forEach(([node, point]) => {
+        const x = point.x * width;
+        const y = point.y * height;
+        const isTarget = node === targetNode;
+
+        const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circle.setAttribute("cx", x);
+        circle.setAttribute("cy", y);
+        circle.setAttribute("r", isTarget ? 34 : 28);
+        circle.setAttribute("fill", isTarget ? "#f97316" : egoOnly ? "#7c3aed" : "#0f766e");
+        circle.setAttribute("filter", `url(#${svgId}-shadow)`);
+        svg.appendChild(circle);
+
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute("x", x);
+        text.setAttribute("y", y + 4);
+        text.setAttribute("text-anchor", "middle");
+        text.setAttribute("class", "svg-node-label");
+        text.textContent = node;
+        svg.appendChild(text);
+    });
+}
+
 function showMatrix(type) {
-    if (!resultData) return;
+    if (!resultData) {
+        return;
+    }
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-matrix') === type);
+    document.querySelectorAll(".tab-btn").forEach((button) => {
+        button.classList.toggle("active", button.dataset.matrix === type);
     });
 
     const matrix = resultData[`${type}_matrix`];
-    const nodeLabels = resultData.nodes;
-    const container = document.getElementById('matrix-display');
+    const nodeLabels = resultData.matrix_labels.nodes;
+    const edgeLabels = resultData.matrix_labels.edges;
+    const note = resultData.matrix_notes[type];
 
-    // Build an HTML table with row/col labels
-    let html = '<table class="matrix-table"><thead><tr><th></th>';
-
-    if (type === 'incidence') {
-        // Columns are edges for incidence matrix
-        const edgeLabels = resultData.edges;
-        for (let i = 0; i < edgeLabels.length; i++) {
-            html += `<th>e${i + 1}</th>`;
-        }
-    } else {
-        nodeLabels.forEach(n => { html += `<th>${n}</th>`; });
-    }
-    html += '</tr></thead><tbody>';
-
-    matrix.forEach((row, ri) => {
-        html += `<tr><td class="row-label">${nodeLabels[ri]}</td>`;
-        row.forEach(val => {
-            const display = Number.isInteger(val) ? val : parseFloat(val.toFixed(2));
-            const cls = val !== 0 ? 'cell-nonzero' : 'cell-zero';
-            html += `<td class="${cls}">${display}</td>`;
+    const table = [];
+    table.push("<table class=\"matrix-table\"><thead><tr><th></th>");
+    if (type === "incidence") {
+        edgeLabels.forEach((label, index) => {
+            table.push(`<th title="${label}">e${index + 1}</th>`);
         });
-        html += '</tr>';
-    });
+    } else {
+        nodeLabels.forEach((label) => {
+            table.push(`<th>${label}</th>`);
+        });
+    }
+    table.push("</tr></thead><tbody>");
 
-    html += '</tbody></table>';
-    container.innerHTML = html;
+    matrix.forEach((row, rowIndex) => {
+        table.push(`<tr><td class="row-label">${nodeLabels[rowIndex]}</td>`);
+        row.forEach((value) => {
+            const display = Number.isInteger(value) ? value : Number(value).toFixed(2);
+            table.push(`<td class="${value !== 0 ? "active-cell" : "zero-cell"}">${display}</td>`);
+        });
+        table.push("</tr>");
+    });
+    table.push("</tbody></table>");
+
+    document.getElementById("matrix-display").innerHTML = table.join("");
+    document.getElementById("matrix-note").textContent = note;
+    document.getElementById("matrix-legend").textContent =
+        type === "incidence"
+            ? edgeLabels.join(" | ")
+            : `Node order: ${nodeLabels.join(" | ")}`;
 }
 
-// ---- Enter key support ----
-document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('node-name').addEventListener('keydown', e => { if (e.key === 'Enter') addNode(); });
-    document.getElementById('node-age').addEventListener('keydown', e => { if (e.key === 'Enter') addNode(); });
-    document.getElementById('edge-weight').addEventListener('keydown', e => { if (e.key === 'Enter') addEdge(); });
+function renderComputationalGraph() {
+    const comp = resultData.computational_graph;
+
+    document.getElementById("comp-graph-info").innerHTML =
+        `<strong>Target node:</strong> ${comp.target}<br>` +
+        `<strong>Neighbors:</strong> ${comp.neighbors.join(", ")}<br>` +
+        `<strong>Aggregated features:</strong> [${comp.aggregated_features.join(", ")}]<br>` +
+        `<strong>Description:</strong> ${comp.description}`;
+
+    const body = document.querySelector("#message-table tbody");
+    body.innerHTML = "";
+    comp.message_table.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+            `<td>${row.from}</td>` +
+            `<td>${row.normalized_weight}</td>` +
+            `<td>[${row.feature_vector.join(", ")}]</td>` +
+            `<td>[${row.message_vector.join(", ")}]</td>`;
+        body.appendChild(tr);
+    });
+
+    document.getElementById("target-highlight").innerHTML =
+        `<span class="target-name">${resultData.target_node}</span>` +
+        `<span class="target-vector">[ ${resultData.target_embedding.join(" , ")} ]</span>`;
+
+    const bars = document.getElementById("embedding-bars");
+    bars.innerHTML = "";
+    resultData.target_embedding.forEach((value, index) => {
+        const card = document.createElement("div");
+        card.className = "bar-card";
+        const percentage = Math.max(8, Math.min(100, value * 100));
+        card.innerHTML =
+            `<div class="bar-label">e${index + 1}</div>` +
+            `<div class="bar-track"><div class="bar-fill" style="width:${percentage}%"></div></div>` +
+            `<div class="bar-value">${value.toFixed(4)}</div>`;
+        bars.appendChild(card);
+    });
+
+    const header = document.getElementById("emb-header");
+    const bodyRows = document.getElementById("emb-body");
+    header.innerHTML = "<th>Node</th>";
+    resultData.target_embedding.forEach((_, index) => {
+        header.innerHTML += `<th>e${index + 1}</th>`;
+    });
+
+    bodyRows.innerHTML = "";
+    Object.entries(resultData.all_embeddings).forEach(([node, embedding]) => {
+        const row = document.createElement("tr");
+        const isTarget = node === resultData.target_node;
+        row.innerHTML =
+            `<td class="${isTarget ? "target-cell" : ""}">${node}${isTarget ? " <- target" : ""}</td>` +
+            embedding.map((value) => `<td>${Number(value).toFixed(4)}</td>`).join("");
+        bodyRows.appendChild(row);
+    });
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+    document.getElementById("node-name").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            addNode();
+        }
+    });
+    document.getElementById("node-age").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            addNode();
+        }
+    });
+    document.getElementById("edge-weight").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            addEdge();
+        }
+    });
+
+    loadDemo();
+    await computeGraph();
 });

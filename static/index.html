@@ -3,150 +3,306 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Graph Representation for Social Network | Experiment 9</title>
-    <meta name="description" content="Interactive GNN Social Network Graph Representation Tool - ATML Lab Experiment 9">
+    <title>ATML Lab 9 - Graph Representation for Social Network</title>
+    <meta
+        name="description"
+        content="Interactive ATML Lab 9 app for graph representation, matrices, and node embeddings."
+    >
     <link rel="stylesheet" href="styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="app">
-        <!-- Header -->
-        <header class="header">
-            <div class="header-glow"></div>
-            <h1>Graph Representation for Social Network</h1>
-            <p class="subtitle">Advanced Topics in Machine Learning &mdash; Experiment 9</p>
-            <p class="institution">SVKM's NMIMS &bull; Mukesh Patel School of Technology Management &amp; Engineering</p>
+    <div class="page-shell">
+        <header class="page-header">
+            <div class="header-copy">
+                <p class="eyebrow">SVKM's NMIMS | Advanced Topics in Machine Learning</p>
+                <h1>Graph Representation for Social Network</h1>
+                <p class="subtitle">
+                    Experiment 9 - build a social graph, inspect node and edge features,
+                    compute graph matrices, and obtain a GCN-style node embedding.
+                </p>
+            </div>
+            <div class="header-stats">
+                <div class="stat-chip">
+                    <span class="stat-label">Tooling</span>
+                    <span class="stat-value">NetworkX + PyTorch</span>
+                </div>
+                <div class="stat-chip">
+                    <span class="stat-label">Matrices</span>
+                    <span class="stat-value">Incidence / Adjacency / Degree / Laplacian</span>
+                </div>
+            </div>
         </header>
 
-        <div class="container">
-            <!-- Input Section -->
-            <section class="card input-card" id="input-section">
-                <h2><span class="icon">&#9998;</span> Build Your Social Network</h2>
-                <p class="card-desc">Add people (nodes) and their connections (edges) to create a social network graph.</p>
-
-                <!-- Add Node -->
-                <div class="input-group">
-                    <h3>Add a Node (Person)</h3>
-                    <div class="input-row">
-                        <input type="text" id="node-name" placeholder="Name (e.g. Alice)" />
-                        <input type="number" id="node-age" placeholder="Age" min="1" max="120" />
-                        <select id="node-active">
-                            <option value="1">Active</option>
-                            <option value="0">Inactive</option>
-                        </select>
-                        <button class="btn btn-primary" id="btn-add-node" onclick="addNode()">+ Add Node</button>
+        <main class="workspace">
+            <section class="builder-band">
+                <div class="builder-panel">
+                    <div class="panel-heading">
+                        <h2>Build or edit the social network</h2>
+                        <p>
+                            Use the default study-circle example or define your own graph.
+                            Edge weights capture interaction strength.
+                        </p>
                     </div>
-                </div>
 
-                <!-- Current Nodes -->
-                <div class="chips-container" id="nodes-chips"></div>
-
-                <!-- Add Edge -->
-                <div class="input-group">
-                    <h3>Add an Edge (Connection)</h3>
-                    <div class="input-row">
-                        <select id="edge-source"><option value="">From...</option></select>
-                        <select id="edge-target"><option value="">To...</option></select>
-                        <input type="number" id="edge-weight" placeholder="Weight (0-1)" min="0" max="1" step="0.1" value="0.5" />
-                        <button class="btn btn-primary" id="btn-add-edge" onclick="addEdge()">+ Add Edge</button>
+                    <div class="form-grid">
+                        <div class="form-block">
+                            <label for="node-name">Node name</label>
+                            <input id="node-name" type="text" placeholder="Aarav">
+                        </div>
+                        <div class="form-block">
+                            <label for="node-age">Age</label>
+                            <input id="node-age" type="number" min="16" max="40" placeholder="21">
+                        </div>
+                        <div class="form-block">
+                            <label for="node-active">Active status</label>
+                            <select id="node-active">
+                                <option value="1">Active</option>
+                                <option value="0">Inactive</option>
+                            </select>
+                        </div>
+                        <div class="form-block action-cell">
+                            <button class="button button-primary" id="btn-add-node" onclick="addNode()">Add node</button>
+                        </div>
                     </div>
-                </div>
 
-                <!-- Current Edges -->
-                <div class="chips-container" id="edges-chips"></div>
+                    <div class="token-wrap" id="nodes-chips"></div>
 
-                <!-- Target Node & Compute -->
-                <div class="input-group">
-                    <h3>Select Target Node for Embedding</h3>
-                    <div class="input-row">
-                        <select id="target-node-select"><option value="">Select node...</option></select>
-                        <input type="number" id="embedding-dim" placeholder="Embedding Dim" min="2" max="16" value="4" />
-                        <button class="btn btn-accent" id="btn-compute" onclick="computeGraph()">&#9654; Compute Graph</button>
-                        <button class="btn btn-secondary" id="btn-load-demo" onclick="loadDemo()">Load Demo</button>
+                    <div class="form-grid edge-grid">
+                        <div class="form-block">
+                            <label for="edge-source">Source node</label>
+                            <select id="edge-source"><option value="">Select source</option></select>
+                        </div>
+                        <div class="form-block">
+                            <label for="edge-target">Target node</label>
+                            <select id="edge-target"><option value="">Select target</option></select>
+                        </div>
+                        <div class="form-block">
+                            <label for="edge-weight">Interaction strength</label>
+                            <input id="edge-weight" type="number" min="0.05" max="1" step="0.01" value="0.75">
+                        </div>
+                        <div class="form-block action-cell">
+                            <button class="button button-primary" id="btn-add-edge" onclick="addEdge()">Add edge</button>
+                        </div>
                     </div>
-                </div>
 
-                <div id="error-msg" class="error-msg" style="display:none;"></div>
+                    <div class="token-wrap" id="edges-chips"></div>
+
+                    <div class="action-row">
+                        <div class="form-block target-block">
+                            <label for="target-node-select">Target node for computational graph</label>
+                            <select id="target-node-select"><option value="">Select target</option></select>
+                        </div>
+                        <div class="form-block dim-block">
+                            <label for="embedding-dim">Embedding dimension</label>
+                            <input id="embedding-dim" type="number" min="2" max="16" value="4">
+                        </div>
+                        <div class="button-row">
+                            <button class="button button-secondary" id="btn-load-demo" onclick="loadDemo()">Load demo</button>
+                            <button class="button button-strong" id="btn-compute" onclick="computeGraph()">Compute lab output</button>
+                        </div>
+                    </div>
+
+                    <div id="error-msg" class="error-banner" hidden></div>
+                </div>
             </section>
 
-            <!-- Results (hidden until computed) -->
-            <div id="results" style="display:none;">
+            <section class="summary-band" id="summary-band">
+                <div class="summary-card">
+                    <span class="summary-label">Scenario</span>
+                    <span class="summary-value" id="scenario-title">Student Study Circle Network</span>
+                    <p class="summary-note" id="scenario-description"></p>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-label">Nodes</span>
+                    <span class="summary-value" id="summary-node-count">0</span>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-label">Edges</span>
+                    <span class="summary-value" id="summary-edge-count">0</span>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-label">Density</span>
+                    <span class="summary-value" id="summary-density">0.0000</span>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-label">Average weighted degree</span>
+                    <span class="summary-value" id="summary-degree">0.0000</span>
+                </div>
+                <div class="summary-card">
+                    <span class="summary-label">Connected components</span>
+                    <span class="summary-value" id="summary-components">0</span>
+                </div>
+            </section>
 
-                <!-- Task 1: Nodes & Edges -->
-                <section class="card">
-                    <h2><span class="step">1</span> Nodes &amp; Edges</h2>
-                    <div class="split">
-                        <div>
-                            <h3>Nodes (Users)</h3>
-                            <ul id="result-nodes" class="result-list"></ul>
+            <section class="visual-band">
+                <div class="section-head">
+                    <h2>Task 1 - Identify nodes and edges</h2>
+                    <p>Illustration of the social network and the one-hop computational graph for the selected node.</p>
+                </div>
+
+                <div class="viz-grid">
+                    <div class="viz-panel">
+                        <div class="panel-topline">
+                            <h3>Social network graph</h3>
+                            <span class="panel-caption">Weighted by interaction strength</span>
                         </div>
-                        <div>
-                            <h3>Edges (Friendships)</h3>
-                            <ul id="result-edges" class="result-list"></ul>
-                        </div>
+                        <svg id="graph-svg" viewBox="0 0 960 560" class="graph-svg" aria-label="Social graph"></svg>
                     </div>
-                </section>
-
-                <!-- Task 2: Features -->
-                <section class="card">
-                    <h2><span class="step">2</span> Node &amp; Edge Features</h2>
-                    <div class="split">
-                        <div>
-                            <h3>Node Features</h3>
-                            <div class="table-wrap">
-                                <table id="node-features-table">
-                                    <thead><tr><th>Node</th><th>Age</th><th>Active</th></tr></thead>
-                                    <tbody></tbody>
-                                </table>
-                            </div>
+                    <div class="viz-panel">
+                        <div class="panel-topline">
+                            <h3>Computational graph</h3>
+                            <span class="panel-caption">Target node and one-hop neighborhood</span>
                         </div>
-                        <div>
-                            <h3>Edge Features</h3>
-                            <div class="table-wrap">
-                                <table id="edge-features-table">
-                                    <thead><tr><th>Edge</th><th>Weight</th></tr></thead>
-                                    <tbody></tbody>
-                                </table>
-                            </div>
+                        <svg id="comp-svg" viewBox="0 0 960 560" class="graph-svg" aria-label="Computational graph"></svg>
+                    </div>
+                </div>
+
+                <div class="list-grid">
+                    <div class="list-panel">
+                        <h3>Nodes</h3>
+                        <ul id="result-nodes" class="result-list"></ul>
+                    </div>
+                    <div class="list-panel">
+                        <h3>Edges</h3>
+                        <ul id="result-edges" class="result-list"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <section class="analysis-band">
+                <div class="section-head">
+                    <h2>Task 2 - Recognize node and edge features</h2>
+                    <p>
+                        Input features come from the graph definition, while derived structural
+                        features help the embedding model capture graph context.
+                    </p>
+                </div>
+
+                <div class="table-grid">
+                    <div class="table-panel">
+                        <div class="panel-topline">
+                            <h3>Node features</h3>
+                            <span class="panel-caption">Age, activity, degree, clustering</span>
                         </div>
-                    </div>
-                </section>
-
-                <!-- Task 3: Matrices -->
-                <section class="card">
-                    <h2><span class="step">3</span> Graph Matrices</h2>
-                    <div class="matrix-header-row" id="matrix-node-labels"></div>
-                    <div class="tabs" id="matrix-tabs">
-                        <button class="tab-btn active" data-matrix="adjacency" onclick="showMatrix('adjacency')">Adjacency (A)</button>
-                        <button class="tab-btn" data-matrix="incidence" onclick="showMatrix('incidence')">Incidence</button>
-                        <button class="tab-btn" data-matrix="degree" onclick="showMatrix('degree')">Degree (D)</button>
-                        <button class="tab-btn" data-matrix="laplacian" onclick="showMatrix('laplacian')">Laplacian (L=D-A)</button>
-                    </div>
-                    <div class="matrix-box" id="matrix-display"></div>
-                </section>
-
-                <!-- Task 4: Embedding -->
-                <section class="card card-highlight">
-                    <h2><span class="step">4</span> GCN Node Embedding</h2>
-                    <div class="comp-graph-info" id="comp-graph-info"></div>
-                    <div class="embedding-section">
-                        <h3>All Node Embeddings</h3>
                         <div class="table-wrap">
-                            <table id="embeddings-table">
-                                <thead><tr id="emb-header"></tr></thead>
-                                <tbody id="emb-body"></tbody>
+                            <table id="node-features-table">
+                                <thead>
+                                    <tr>
+                                        <th>Node</th>
+                                        <th>Age</th>
+                                        <th>Active</th>
+                                        <th>Weighted degree</th>
+                                        <th>Clustering</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
                             </table>
                         </div>
                     </div>
-                    <div class="target-highlight" id="target-highlight"></div>
-                    <p class="formula">H = ReLU( D&#770;<sup>-&frac12;</sup> &Acirc;&#770; D&#770;<sup>-&frac12;</sup> &middot; X &middot; W )</p>
-                </section>
-            </div>
-        </div>
+                    <div class="table-panel">
+                        <div class="panel-topline">
+                            <h3>Edge features</h3>
+                            <span class="panel-caption">Strength and shared-neighbor context</span>
+                        </div>
+                        <div class="table-wrap">
+                            <table id="edge-features-table">
+                                <thead>
+                                    <tr>
+                                        <th>Edge</th>
+                                        <th>Weight</th>
+                                        <th>Common neighbors</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-        <footer>
-            <p>Experiment 9 &mdash; Graph Neural Networks &bull; ATML Lab</p>
-        </footer>
+            <section class="matrix-band">
+                <div class="section-head">
+                    <h2>Task 3 - Compute the graph matrices</h2>
+                    <p>
+                        The weighted adjacency matrix is used consistently with the weighted degree
+                        matrix and weighted Laplacian.
+                    </p>
+                </div>
+
+                <div class="matrix-toolbar">
+                    <div class="matrix-tabs" id="matrix-tabs">
+                        <button class="tab-btn active" data-matrix="adjacency" onclick="showMatrix('adjacency')">Adjacency</button>
+                        <button class="tab-btn" data-matrix="incidence" onclick="showMatrix('incidence')">Incidence</button>
+                        <button class="tab-btn" data-matrix="degree" onclick="showMatrix('degree')">Degree</button>
+                        <button class="tab-btn" data-matrix="laplacian" onclick="showMatrix('laplacian')">Laplacian</button>
+                    </div>
+                    <div class="matrix-note" id="matrix-note"></div>
+                </div>
+
+                <div class="matrix-box" id="matrix-display"></div>
+                <div class="matrix-legend" id="matrix-legend"></div>
+            </section>
+
+            <section class="embedding-band">
+                <div class="section-head">
+                    <h2>Task 4 - Construct the computational graph and obtain node embedding</h2>
+                    <p>
+                        The target node aggregates normalized messages from its one-hop neighborhood,
+                        then passes them through a two-layer GCN-style projection.
+                    </p>
+                </div>
+
+                <div class="embedding-layout">
+                    <div class="message-panel">
+                        <div class="panel-topline">
+                            <h3>Message-passing view</h3>
+                            <span class="panel-caption">Normalized neighbor contributions</span>
+                        </div>
+                        <div class="callout" id="comp-graph-info"></div>
+                        <div class="table-wrap">
+                            <table id="message-table">
+                                <thead>
+                                    <tr>
+                                        <th>From</th>
+                                        <th>Normalized weight</th>
+                                        <th>Feature vector</th>
+                                        <th>Message vector</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="embedding-panel">
+                        <div class="panel-topline">
+                            <h3>Target node embedding</h3>
+                            <span class="panel-caption">Final representation after message passing</span>
+                        </div>
+                        <div class="target-highlight" id="target-highlight"></div>
+                        <div class="embedding-bars" id="embedding-bars"></div>
+                        <p class="formula">
+                            H = ReLU( D_hat^(-1/2) A_hat D_hat^(-1/2) X W )
+                        </p>
+                    </div>
+                </div>
+
+                <div class="table-panel full-width">
+                    <div class="panel-topline">
+                        <h3>All node embeddings</h3>
+                        <span class="panel-caption">Embedding table for every node in the graph</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table id="embeddings-table">
+                            <thead>
+                                <tr id="emb-header"></tr>
+                            </thead>
+                            <tbody id="emb-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
     </div>
 
     <script src="script.js"></script>
