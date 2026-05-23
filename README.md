@@ -1,4 +1,4 @@
-# ATML Lab 9 - Graph Representation for Social Network
+# ATML - Graph Representation for Social Network
 
 This repository contains a complete implementation of **Experiment 9** for the NMIMS Advanced Topics in Machine Learning lab.
 
